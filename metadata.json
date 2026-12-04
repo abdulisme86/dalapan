@@ -1,0 +1,8 @@
+{
+  "name": "CV. Dalapan Persada — Total Building Solutions",
+  "description": "Integrated construction, engineering, interior & custom furniture, property development, property marketplace, and building materials store platform by CV. Dalapan Persada.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,347 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 4 (Global Safety Net): Deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Phase 3: Global Hardened Primitives
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isAuthorizedOwner() {
+      return isSignedIn()
+        && request.auth.token.email == 'abd.rohman86@gmail.com';
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints (Pillar 2: Anti-Update-Gap)
+    // =========================================================================
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'id', 'uid', 'ownerUid', 'email', 'displayName',
+          'role', 'status', 'companyRef', 'timezone', 'currency',
+          'dateFormat', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'ownerUid', 'email', 'displayName',
+          'role', 'status', 'companyRef', 'timezone', 'currency',
+          'dateFormat', 'lastLoginAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role == 'OWNER'
+        && data.status in ['ACTIVE', 'SUSPENDED']
+        && isValidId(data.companyRef)
+        && data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 64
+        && data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10
+        && data.dateFormat is string && data.dateFormat.size() >= 1 && data.dateFormat.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp);
+    }
+
+    function isValidCompanyProfile(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'companyName', 'businessIdentity', 'businessAreas',
+          'address', 'city', 'province', 'postalCode', 'phone', 'whatsapp',
+          'businessEmail', 'website', 'description', 'nibNumber', 'aktaPendirian',
+          'kbliCodes', 'npwp', 'pkpStatus', 'logoUrl', 'timezone', 'currency',
+          'dateFormat', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'companyName', 'businessIdentity', 'businessAreas',
+          'address', 'city', 'province', 'postalCode', 'phone', 'whatsapp',
+          'businessEmail', 'website', 'description', 'nibNumber', 'aktaPendirian',
+          'kbliCodes', 'npwp', 'pkpStatus', 'logoUrl', 'timezone', 'currency',
+          'dateFormat', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 140
+        && data.businessIdentity is string && data.businessIdentity.size() >= 1 && data.businessIdentity.size() <= 140
+        && data.businessAreas is list
+        && data.businessAreas.size() >= 1 && data.businessAreas.size() <= 5
+        && data.businessAreas.hasOnly([
+          'Civil & Construction',
+          'MEP Solutions',
+          'Interior & Fit-out',
+          'Custom Furniture',
+          'Building Materials'
+        ])
+        && data.address is string && data.address.size() <= 400
+        && data.city is string && data.city.size() <= 100
+        && data.province is string && data.province.size() <= 100
+        && data.postalCode is string && data.postalCode.size() <= 20
+        && data.phone is string && data.phone.size() <= 40
+        && data.whatsapp is string && data.whatsapp.size() <= 40
+        && data.businessEmail is string && data.businessEmail.size() <= 160
+        && data.website is string && data.website.size() <= 200
+        && data.description is string && data.description.size() <= 2000
+        && data.nibNumber is string && data.nibNumber.size() <= 64
+        && data.aktaPendirian is string && data.aktaPendirian.size() <= 120
+        && data.kbliCodes is string && data.kbliCodes.size() <= 200
+        && data.npwp is string && data.npwp.size() <= 40
+        && data.pkpStatus in ['BELUM_DIATUR', 'NON_PKP', 'PKP']
+        && data.logoUrl is string && data.logoUrl.size() <= 500
+        && data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 64
+        && data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10
+        && data.dateFormat is string && data.dateFormat.size() >= 1 && data.dateFormat.size() <= 20
+        && data.status in ['ACTIVE', 'DRAFT']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'id', 'actorId', 'actorEmail', 'action', 'resourceType',
+          'resourceId', 'status', 'metadataSummary', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'actorId', 'actorEmail', 'action', 'resourceType',
+          'resourceId', 'status', 'metadataSummary', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.actorId)
+        && data.actorId == request.auth.uid
+        && data.actorEmail is string && data.actorEmail == request.auth.token.email && data.actorEmail.size() <= 160
+        && data.action in [
+          'LOGIN',
+          'LOGOUT',
+          'OWNER_INITIALIZED',
+          'COMPANY_PROFILE_UPDATED',
+          'SYSTEM_CONFIG_UPDATED',
+          'USER_AUTHORIZATION_UPDATED'
+        ]
+        && data.resourceType in ['auth', 'users', 'company', 'system_settings']
+        && data.resourceId is string && data.resourceId.size() >= 1 && data.resourceId.size() <= 128
+        && data.status == 'RECORDED'
+        && data.metadataSummary is string && data.metadataSummary.size() >= 1 && data.metadataSummary.size() <= 500
+        && data.createdAt is timestamp && data.createdAt == request.time
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // =========================================================================
+    // Build 01 Functional Collections: users, company, audit_logs
+    // =========================================================================
+
+    match /users/{userId} {
+      allow get: if isAuthorizedOwner()
+        && isValidId(userId)
+        && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner()
+        && existing().ownerUid == request.auth.uid;
+      allow create: if isAuthorizedOwner()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().id == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAuthorizedOwner()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && existing().ownerUid == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().uid == existing().uid
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastLoginAt', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'timezone', 'currency', 'dateFormat', 'status', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    match /company/{companyId} {
+      allow get: if isAuthorizedOwner()
+        && isValidId(companyId)
+        && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner()
+        && existing().ownerUid == request.auth.uid;
+      allow create: if isAuthorizedOwner()
+        && isValidId(companyId)
+        && isValidCompanyProfile(incoming())
+        && incoming().id == companyId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAuthorizedOwner()
+        && isValidId(companyId)
+        && isValidCompanyProfile(incoming())
+        && existing().ownerUid == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'companyName', 'businessIdentity', 'businessAreas', 'address', 'city',
+            'province', 'postalCode', 'phone', 'whatsapp', 'businessEmail',
+            'website', 'description', 'nibNumber', 'aktaPendirian', 'kbliCodes',
+            'npwp', 'pkpStatus', 'logoUrl', 'status', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'timezone', 'currency', 'dateFormat', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isAuthorizedOwner()
+        && isValidId(logId)
+        && existing().actorId == request.auth.uid;
+      allow list: if isAuthorizedOwner()
+        && existing().actorId == request.auth.uid;
+      allow create: if isAuthorizedOwner()
+        && isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().id == logId;
+      // Audit logs are strictly immutable from client operations
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // Build 02+ Foundation Collections (Read-only Owner queries, writes locked)
+    // =========================================================================
+
+    match /customers/{customerId} {
+      allow get: if isAuthorizedOwner() && isValidId(customerId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /leads/{leadId} {
+      allow get: if isAuthorizedOwner() && isValidId(leadId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /suppliers/{supplierId} {
+      allow get: if isAuthorizedOwner() && isValidId(supplierId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /projects/{projectId} {
+      allow get: if isAuthorizedOwner() && isValidId(projectId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /project_tasks/{taskId} {
+      allow get: if isAuthorizedOwner() && isValidId(taskId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /project_budgets/{budgetId} {
+      allow get: if isAuthorizedOwner() && isValidId(budgetId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /boq_items/{boqId} {
+      allow get: if isAuthorizedOwner() && isValidId(boqId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /materials/{materialId} {
+      allow get: if isAuthorizedOwner() && isValidId(materialId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /purchase_requests/{prId} {
+      allow get: if isAuthorizedOwner() && isValidId(prId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /purchase_orders/{poId} {
+      allow get: if isAuthorizedOwner() && isValidId(poId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /inventory/{inventoryId} {
+      allow get: if isAuthorizedOwner() && isValidId(inventoryId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /site_reports/{reportId} {
+      allow get: if isAuthorizedOwner() && isValidId(reportId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /inspections/{inspectionId} {
+      allow get: if isAuthorizedOwner() && isValidId(inspectionId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /invoices/{invoiceId} {
+      allow get: if isAuthorizedOwner() && isValidId(invoiceId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /transactions/{transactionId} {
+      allow get: if isAuthorizedOwner() && isValidId(transactionId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /documents/{documentId} {
+      allow get: if isAuthorizedOwner() && isValidId(documentId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /approvals/{approvalId} {
+      allow get: if isAuthorizedOwner() && isValidId(approvalId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /ai_tasks/{aiTaskId} {
+      allow get: if isAuthorizedOwner() && isValidId(aiTaskId) && (resource == null || existing().ownerUid == request.auth.uid);
+      allow list: if isAuthorizedOwner() && existing().ownerUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    // Connection health check path (Owner-authenticated only)
+    match /test/connection {
+      allow get: if isAuthorizedOwner();
+      allow list, write: if false;
+    }
+  }
+}

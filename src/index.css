@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  --color-dp-white: #FFFFFF;
+  --color-dp-black: #171717;
+  --color-dp-orange: #F07824;
+  --color-dp-orange-hover: #D96514;
+  --color-dp-offwhite: #F2F1ED;
+  --color-dp-darkgrey: #444444;
+  --color-dp-lightgrey: #EAEAEA;
+  --color-dp-mutedgrey: #777777;
+
+  /* Preserved DALAPAN OS internal design tokens */
+  --color-dalapan-navy: #0F172A;
+  --color-dalapan-navy-light: #1E293B;
+  --color-dalapan-blue: #1D4ED8;
+  --color-dalapan-blue-hover: #1E40AF;
+  --color-dalapan-surface: #FFFFFF;
+  --color-dalapan-bg: #F8FAFC;
+
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #171717;
+    background-color: #FFFFFF;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.logo-light-on-dark {
+  filter: invert(1) hue-rotate(180deg) brightness(1.32) contrast(1.12);
+  mix-blend-mode: screen;
+}
+
+/* Signature Sketch-to-Reality horizontal blending mask */
+.sketch-reality-photo-mask {
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0) 12%, rgba(0, 0, 0, 0.45) 44%, rgba(0, 0, 0, 1) 66%);
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0) 12%, rgba(0, 0, 0, 0.45) 44%, rgba(0, 0, 0, 1) 66%);
+}
+
+@media (max-width: 767px) {
+  .sketch-reality-photo-mask {
+    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0) 18%, rgba(0, 0, 0, 0.45) 48%, rgba(0, 0, 0, 1) 70%);
+    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0) 18%, rgba(0, 0, 0, 0.45) 48%, rgba(0, 0, 0, 1) 70%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
